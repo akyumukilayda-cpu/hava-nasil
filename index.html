@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hava Nasıl? Kampüsün ruh hali hava durumu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@property --s1{syntax:'<color>';inherits:true;initial-value:#3b7fc0}
+@property --s2{syntax:'<color>';inherits:true;initial-value:#bcd9ee}
+:root{--ink:#f6f8fc;--mute:#c9d4e4;--panel:rgba(9,16,30,.58);--line:rgba(255,255,255,.2);--btn:rgba(255,255,255,.12);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--panel:rgba(6,10,20,.62)}}
+:root[data-theme="dark"]{--panel:rgba(6,10,20,.62)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Bricolage Grotesque",system-ui,sans-serif;color:var(--ink);
+background:linear-gradient(180deg,var(--s1),var(--s2)) fixed;background-color:#3b7fc0;transition:--s1 1.6s,--s2 1.6s;line-height:1.5}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1,h2{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.top{font-size:15px;color:var(--mute);margin-bottom:34px}
+.hero{padding:18px 0 34px}
+.big{font-size:clamp(64px,16vw,120px);line-height:1;margin-bottom:6px}
+.hero h1{font-size:clamp(34px,7vw,60px)}
+.report{font-size:clamp(18px,3vw,23px);max-width:34em;margin:14px 0 20px;font-weight:400}
+.stats{display:flex;gap:26px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.stats b{display:block;font-size:30px;color:var(--ink);font-weight:800}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:22px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+h2{font-size:26px;margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.moods button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:14px;padding:14px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;transition:transform .15s,background .15s}
+.moods button span{font-size:34px;line-height:1}
+.moods button:hover:not(:disabled){background:rgba(255,255,255,.24);transform:translateY(-3px)}
+.moods button:disabled{opacity:.45;cursor:default}
+.moods button.mine{opacity:1;background:rgba(255,255,255,.3);border-color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#msg{min-height:22px;margin-top:12px;font-size:15px}
+.dist{display:grid;gap:8px;margin-top:4px}
+.row{display:grid;grid-template-columns:130px 1fr 42px;gap:10px;align-items:center;font-size:14px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .7s}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:6px 16px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:#12203a;font-weight:600}
+.chart{position:relative;height:300px}
+.range{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.range label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input[type=date]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:var(--ink);color-scheme:dark}
+#ana{font-size:18px;max-width:36em}
+.note{font-size:13px;color:var(--mute);margin-top:26px}
+@media (max-width:560px){.moods{gap:6px}.moods button{font-size:11px;padding:12px 2px}.moods button span{font-size:28px}.row{grid-template-columns:100px 1fr 38px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<main>
+<div class="top" id="today"></div>
+
+<section class="hero" aria-live="polite">
+  <div class="big" id="emoji">⛅</div>
+  <h1 id="title">Kampüs bugün: hesaplanıyor</h1>
+  <p class="report" id="report"></p>
+  <div class="stats">
+    <div><b id="stRain">–</b>yağış (stres) olasılığı</div>
+    <div><b id="stSun">–</b>güneşlenme oranı</div>
+    <div><b id="stN">–</b>bugünkü oy</div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Bugün nasıl hissediyorsun?</h2>
+  <p class="sub">Günde bir kez oy verebilirsin. Adın ya da hesabın kaydedilmez, tarayıcında rastgele bir kimlik tutulur.</p>
+  <div class="moods" id="moods"></div>
+  <div id="msg" role="status"></div>
+</section>
+
+<section class="panel">
+  <h2>Bugünkü dağılım</h2>
+  <p class="sub">Oyların hava durumu karşılıkları.</p>
+  <div class="dist" id="dist"></div>
+</section>
+
+<section class="panel">
+  <h2>Kampüs iklimi</h2>
+  <div class="tabs">
+    <button id="tW" aria-pressed="true">Haftalık</button>
+    <button id="tM" aria-pressed="false">Aylık</button>
+  </div>
+  <div class="chart"><canvas id="chart" role="img" aria-label="Kampüs ruh hali grafiği"></canvas></div>
+</section>
+
+<section class="panel">
+  <h2>Dönem analizi</h2>
+  <p class="sub">Bir tarih aralığı seç, kampüs iklimini diğer günlerle karşılaştır (ör. sınav haftası).</p>
+  <div class="range">
+    <label>Başlangıç<input type="date" id="d1"></label>
+    <label>Bitiş<input type="date" id="d2"></label>
+  </div>
+  <div id="ana"></div>
+</section>
+
+<p class="note" id="note"></p>
+</main>
+
+<script>
+const MOODS=[
+ {k:1,e:'☀️',n:'Güneşli',p:'güneşli ve enerjik',c:'#ffc83d',sky:['#1f6fc4','#ffd98a']},
+ {k:2,e:'⛅',n:'Parçalı bulutlu',p:'genel olarak iyi, hafif bulutlu',c:'#7fc4f0',sky:['#3b7fc0','#bcd9ee']},
+ {k:3,e:'☁️',n:'Bulutlu',p:'bulutlu, hafif yorgunluk hakim',c:'#9aa7b8',sky:['#5d6f84','#aab6c4']},
+ {k:4,e:'🌧️',n:'Yağmurlu',p:'yağmurlu, moral düşük',c:'#4f86c6',sky:['#34465c','#6f8397']},
+ {k:5,e:'⛈️',n:'Fırtınalı',p:'fırtınalı, yoğun stres',c:'#8a6ae0',sky:['#141a30','#3d3a5c']}];
+const SLOTS=['sabah','öğleden sonra','akşam'];
+const slotNow=()=>{const h=new Date().getHours();return h<12?0:h<18?1:2};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=iso(new Date());
+const $=id=>document.getElementById(id);
+const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+
+let uid;try{uid=localStorage.getItem('kmh_uid');if(!uid){uid=Math.random().toString(36).slice(2,12);localStorage.setItem('kmh_uid',uid)}}catch(e){}
+uid=uid||Math.random().toString(36).slice(2,12);
+const myId=today+'_'+uid;
+
+let real=[],mine=null,last='',mode='W',chart=null;
+
+/* örnek veri: gerçek veri azken grafikler boş görünmesin */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genDemo(){const out=[],r=rng(7);
+ for(let o=29;o>=0;o--){const d=new Date();d.setDate(d.getDate()-o);const date=iso(d),exam=o>=10&&o<=16,wd=d.getDay();
+  const base=exam?3.8:wd===1?3.0:(wd===5||wd===0)?2.0:2.6,n=o===0?5:6+Math.floor(r()*9);
+  for(let i=0;i<n;i++){let s=Math.floor(r()*3);if(o===0)s=Math.min(s,slotNow());
+   const m=Math.max(1,Math.min(5,Math.round(base+s*(exam?.35:.15)-.2+(r()-.5)*2.4)));
+   out.push({date,slot:s,mood:m,demo:1})}}
+ return out}
+const demo=genDemo();
+function allVotes(){const dates=new Set(real.map(v=>v.date));return dates.size<3?demo.concat(real):real}
+const isDemo=()=>new Set(real.map(v=>v.date)).size<3;
+
+/* ---- veri katmanı ---- */
+const clean=d=>({date:String(d.date||''),slot:+d.slot,mood:+d.mood});
+const valid=v=>/^\d{4}-\d{2}-\d{2}$/.test(v.date)&&v.slot>=0&&v.slot<=2&&v.mood>=1&&v.mood<=5;
+async function load(){try{const r=await fetch('/api/votes?uid='+encodeURIComponent(uid));const t=await r.text();if(t===last)return;last=t;const j=JSON.parse(t);
+ real=(j.votes||[]).map(clean).filter(valid);mine=j.mine?{mood:j.mine}:null;renderAll()}catch(e){}}
+async function vote(m){
+ try{const r=await fetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,mood:m})});
+  if(r.status===409)say('Bugün zaten oy verdin.');else if(!r.ok){say('Oy kaydedilemedi, tekrar dene.');return}else say('Oyun kaydedildi, teşekkürler. Yarın tekrar bekleriz.')}
+ catch(e){say('Sunucuya ulaşılamadı.');return}
+ last='';await load();
+}
+function say(t){$('msg').textContent=t}
+
+/* ---- rapor ---- */
+function renderReport(){
+ const tv=allVotes().filter(v=>v.date===today),m=mean(tv.map(v=>v.mood));
+  $('today').textContent='Hava Nasıl? · '+new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+ const idx=tv.length?Math.min(5,Math.max(1,Math.round(m))):2,M=MOODS[idx-1];
+ $('emoji').textContent=tv.length?M.e:'🌤️';
+ $('title').textContent=tv.length?'Kampüs bugün: '+M.n.toLowerCase():'Henüz rapor yok';
+ const parts=[];SLOTS.forEach((s,i)=>{const a=tv.filter(v=>v.slot===i).map(v=>v.mood);if(a.length)parts.push(s+' '+MOODS[Math.round(mean(a))-1].p)});
+ $('report').textContent=parts.length?'Bugün '+parts.join('; ')+' bekleniyor.':'İlk oyu sen vererek bugünün raporunu başlat.';
+ const n=tv.length;
+ $('stN').textContent=n;
+ $('stRain').textContent=n?'%'+Math.round(tv.filter(v=>v.mood>=4).length/n*100):'–';
+ $('stSun').textContent=n?'%'+Math.round(tv.filter(v=>v.mood<=2).length/n*100):'–';
+ $('dist').innerHTML=MOODS.map(x=>{const c=tv.filter(v=>v.mood===x.k).length,p=n?Math.round(c/n*100):0;
+  return '<div class="row"><span>'+x.e+' '+x.n+'</span><div class="bar"><i style="width:'+p+'%;background:'+x.c+'"></i></div><span>%'+p+'</span></div>'}).join('');
+ document.querySelectorAll('#moods button').forEach(b=>{b.disabled=!!mine;b.classList.toggle('mine',!!mine&&mine.mood===+b.dataset.k)});
+ if(mine&&!$('msg').textContent)say('Bugünkü oyun: '+MOODS[mine.mood-1].n+'. Yarın tekrar oy verebilirsin.');
+ $('note').textContent=isDemo()?'Henüz yeterli gerçek oy yok, geçmiş günler örnek veriyle gösteriliyor. Gerçek oylar geldikçe örnek veri otomatik kaybolur.':'Veriler öğrencilerin anonim oylarından hesaplanıyor.';
+ setSky(tv.length?m:2);
+}
+
+/* ---- grafikler ---- */
+function lastDays(n){const a=[];for(let o=n-1;o>=0;o--){const d=new Date();d.setDate(d.getDate()-o);a.push(iso(d))}return a}
+function renderChart(){
+ const all=allVotes(),days=lastDays(mode==='W'?7:30);
+ const lab=days.map(d=>d.slice(8)+'/'+d.slice(5,7));
+ Chart.defaults.color='#e8eef8';Chart.defaults.font.family='Bricolage Grotesque, system-ui, sans-serif';
+ if(chart)chart.destroy();
+ const grid={color:'rgba(255,255,255,.12)'};
+ if(mode==='W'){
+  const ds=MOODS.map(x=>({label:x.e+' '+x.n,backgroundColor:x.c,data:days.map(d=>{const t=all.filter(v=>v.date===d);return t.length?Math.round(t.filter(v=>v.mood===x.k).length/t.length*100):0})}));
+  chart=new Chart($('chart'),{type:'bar',data:{labels:lab,datasets:ds},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,max:100,grid,title:{display:true,text:'% oy'}}},plugins:{legend:{labels:{boxWidth:12}}}}});
+ }else{
+  const data=days.map(d=>{const t=all.filter(v=>v.date===d);return t.length?+mean(t.map(v=>v.mood)).toFixed(2):null});
+  chart=new Chart($('chart'),{type:'line',data:{labels:lab,datasets:[{label:'Stres endeksi (1 güneşli, 5 fırtınalı)',data,borderColor:'#ffd98a',backgroundColor:'rgba(255,217,138,.2)',fill:true,tension:.35,spanGaps:true,pointRadius:2}]},options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{min:1,max:5,grid}},plugins:{legend:{labels:{boxWidth:12}}}}});
+ }
+}
+
+/* ---- dönem analizi ---- */
+function renderAna(){
+ const a=$('d1').value,b=$('d2').value;if(!a||!b||a>b){$('ana').textContent='Başlangıç ve bitiş tarihini seç.';return}
+ const all=allVotes(),inR=all.filter(v=>v.date>=a&&v.date<=b),out=all.filter(v=>v.date<a||v.date>b);
+ if(!inR.length){$('ana').textContent='Bu aralıkta oy yok.';return}
+ const m1=mean(inR.map(v=>v.mood)),m2=out.length?mean(out.map(v=>v.mood)):null,M=MOODS[Math.round(m1)-1];
+ let t='Seçilen dönemde kampüs iklimi '+M.e+' '+M.n.toLowerCase()+' (endeks '+m1.toFixed(1)+'). ';
+ if(m2!==null){const diff=(m1-m2)/m2*100;t+='Diğer günlere göre stres '+(Math.abs(diff)<3?'neredeyse aynı.':'%'+Math.abs(Math.round(diff))+(diff>0?' daha yüksek.':' daha düşük.'))}
+ $('ana').textContent=t;
+}
+
+/* ---- gökyüzü animasyonu ---- */
+const cv=$('fx'),cx=cv.getContext('2d');let W,H,level=2,drops=[],clouds=[],flash=0,nextFlash=0;
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+addEventListener('resize',size);size();
+function setSky(m){const i=Math.min(5,Math.max(1,Math.round(m)));level=i;const s=MOODS[i-1].sky;
+ document.body.style.setProperty('--s1',s[0]);document.body.style.setProperty('--s2',s[1]);
+ const nd=i===5?240:i===4?130:0;while(drops.length<nd)drops.push({x:Math.random()*W,y:Math.random()*H,l:10+Math.random()*14,v:9+Math.random()*8});drops.length=nd;
+ const nc=i>=2?3+i:0;while(clouds.length<nc)clouds.push({x:Math.random()*W,y:Math.random()*H*.55,r:60+Math.random()*90,v:.15+Math.random()*.35});clouds.length=nc;
+ if(reduce)frame()}
+function frame(){cx.clearRect(0,0,W,H);
+ if(level<=2){const g=cx.createRadialGradient(W*.82,H*.12,10,W*.82,H*.12,W*.5);g.addColorStop(0,'rgba(255,236,160,.75)');g.addColorStop(1,'rgba(255,236,160,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+ cx.fillStyle='rgba(255,255,255,'+(level>=4?.1:.2)+')';
+ clouds.forEach(c=>{cx.beginPath();cx.arc(c.x,c.y,c.r,0,7);cx.arc(c.x+c.r*.8,c.y+c.r*.15,c.r*.75,0,7);cx.arc(c.x-c.r*.8,c.y+c.r*.2,c.r*.65,0,7);cx.fill();if(!reduce){c.x+=c.v;if(c.x-c.r>W)c.x=-c.r*2}});
+ cx.strokeStyle='rgba(190,215,245,.55)';cx.lineWidth=1.3;cx.beginPath();
+ drops.forEach(d=>{cx.moveTo(d.x,d.y);cx.lineTo(d.x-d.l*.25,d.y+d.l);if(!reduce){d.y+=d.v;d.x-=d.v*.25;if(d.y>H){d.y=-20;d.x=Math.random()*(W+100)}}});cx.stroke();
+ if(level===5&&!reduce){const t=performance.now();if(t>nextFlash){flash=1;nextFlash=t+3500+Math.random()*5000}
+  if(flash>0){cx.fillStyle='rgba(235,240,255,'+(flash*.35)+')';cx.fillRect(0,0,W,H);flash-=.06}}
+ if(!reduce)requestAnimationFrame(frame)}
+
+/* ---- başlangıç ---- */
+function renderAll(){renderReport();renderChart();renderAna()}
+$('moods').innerHTML=MOODS.map(m=>'<button data-k="'+m.k+'" aria-label="'+m.n+'"><span>'+m.e+'</span>'+m.n+'</button>').join('');
+$('moods').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)vote(+b.dataset.k)});
+$('tW').onclick=()=>{mode='W';$('tW').setAttribute('aria-pressed',true);$('tM').setAttribute('aria-pressed',false);renderChart()};
+$('tM').onclick=()=>{mode='M';$('tM').setAttribute('aria-pressed',true);$('tW').setAttribute('aria-pressed',false);renderChart()};
+const dd=o=>{const d=new Date();d.setDate(d.getDate()-o);return iso(d)};
+$('d1').value=dd(16);$('d2').value=dd(10);
+$('d1').onchange=$('d2').onchange=renderAna;
+renderAll();frame();
+
+load();setInterval(load,15000);
+</script>
+</body>
+</html>
