@@ -20,7 +20,11 @@ background:linear-gradient(180deg,var(--s1),var(--s2)) fixed;background-color:#3
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:28px 18px 60px}
 h1,h2{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.05}
-.top{font-size:15px;color:var(--mute);margin-bottom:34px}
+.top{font-size:15px;color:var(--mute);margin-bottom:14px}
+.wake{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);background:rgba(9,16,30,.48);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin-bottom:20px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.wake.hide{display:none}
+.dot{width:8px;height:8px;border-radius:50%;background:#ffd98a;animation:pulse 1.3s infinite}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
 .hero{padding:18px 0 34px}
 .big{font-size:clamp(64px,16vw,120px);line-height:1;margin-bottom:6px}
 .hero h1{font-size:clamp(34px,7vw,60px)}
@@ -36,7 +40,7 @@ h2{font-size:26px;margin-bottom:6px}
 .moods button:hover:not(:disabled){background:rgba(255,255,255,.24);transform:translateY(-3px)}
 .moods button:disabled{opacity:.45;cursor:default}
 .moods button.mine{opacity:1;background:rgba(255,255,255,.3);border-color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #msg{min-height:22px;margin-top:12px;font-size:15px}
 .dist{display:grid;gap:8px;margin-top:4px}
 .row{display:grid;grid-template-columns:130px 1fr 42px;gap:10px;align-items:center;font-size:14px}
@@ -50,15 +54,22 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .range label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 input[type=date]{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.14);color:var(--ink);color-scheme:dark}
 #ana{font-size:18px;max-width:36em}
+.team{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.member{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.member b{display:block;font-size:15px;color:var(--ink)}
+.member span{font-size:13px;color:var(--mute)}
+.about-meta{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;font-size:13px;color:var(--mute)}
+.about-meta a{color:var(--ink);text-underline-offset:3px}
 .note{font-size:13px;color:var(--mute);margin-top:26px}
-@media (max-width:560px){.moods{gap:6px}.moods button{font-size:11px;padding:12px 2px}.moods button span{font-size:28px}.row{grid-template-columns:100px 1fr 38px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:560px){.moods{gap:6px}.moods button{font-size:11px;padding:12px 2px}.moods button span{font-size:28px}.row{grid-template-columns:100px 1fr 38px}.team{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <canvas id="fx" aria-hidden="true"></canvas>
 <main>
 <div class="top" id="today"></div>
+<div class="wake" id="wake" role="status"><i class="dot" aria-hidden="true"></i><span id="wakeText">Sunucu uyanıyor, canlı veriler yükleniyor...</span></div>
 
 <section class="hero" aria-live="polite">
   <div class="big" id="emoji">⛅</div>
@@ -103,6 +114,25 @@ input[type=date]{font:inherit;padding:8px 10px;border-radius:10px;border:1px sol
   <div id="ana"></div>
 </section>
 
+<section class="panel" aria-label="Proje Hakkında ve Ekip">
+  <h2>Proje Hakkında &amp; Ekip</h2>
+  <p class="sub"><strong>Hava Nasıl?</strong>, dışarıdan meteorolojik veri çeken sıradan bir hava durumu sitesi değil; öğrencilerin tek tıkla ve anonim olarak katılıp kampüsün kolektif ruh halini canlı bir gökyüzü raporuna dönüştürdüğü etkileşimli bir topluluk uygulamasıdır.</p>
+  <div class="team">
+    <div class="member">
+      <b>İlayda Nur AKYUMUK</b>
+      <span>Büyük Veri Analistliği</span>
+    </div>
+    <div class="member">
+      <b>Eyüp Ali Can YILDIZ</b>
+      <span>Büyük Veri Analistliği</span>
+    </div>
+  </div>
+  <div class="about-meta">
+    <span>Grup: <strong>SPARK</strong></span>
+    <a href="https://github.com/akyumukilayda-cpu/hava-nasil" target="_blank" rel="noopener noreferrer">GitHub Kaynak Kodu ↗</a>
+  </div>
+</section>
+
 <p class="note" id="note"></p>
 </main>
 
@@ -125,15 +155,14 @@ const SLOTS=['sabah','öğleden sonra','akşam'];
 const slotNow=()=>{const h=new Date().getHours();return h<12?0:h<18?1:2};
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const today=iso(new Date());
+const getToday=()=>iso(new Date());
 const $=id=>document.getElementById(id);
 const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
 
 let uid;try{uid=localStorage.getItem('kmh_uid');if(!uid){uid=Math.random().toString(36).slice(2,12);localStorage.setItem('kmh_uid',uid)}}catch(e){}
 uid=uid||Math.random().toString(36).slice(2,12);
-const myId=today+'_'+uid;
 
-let real=[],mine=null,last='',mode='W',chart=null;
+let real=[],mine=null,last='',mode='W',chart=null,loaded=false,retryTimer=null;
 
 /* örnek veri: gerçek veri azken grafikler boş görünmesin */
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -151,8 +180,25 @@ const isDemo=()=>new Set(real.map(v=>v.date)).size<3;
 /* ---- veri katmanı ---- */
 const clean=d=>({date:String(d.date||''),slot:+d.slot,mood:+d.mood});
 const valid=v=>/^\d{4}-\d{2}-\d{2}$/.test(v.date)&&v.slot>=0&&v.slot<=2&&v.mood>=1&&v.mood<=5;
-async function load(){try{const r=await fetch('/api/votes?uid='+encodeURIComponent(uid));const t=await r.text();if(t===last)return;last=t;const j=JSON.parse(t);
- real=(j.votes||[]).map(clean).filter(valid);mine=j.mine?{mood:j.mine}:null;renderAll()}catch(e){}}
+async function load(){
+ try{
+  const r=await fetch('/api/votes?uid='+encodeURIComponent(uid));
+  if(!r.ok)throw new Error('http');
+  const t=await r.text();
+  if(!loaded){loaded=true;$('wake').classList.add('hide');if(retryTimer){clearTimeout(retryTimer);retryTimer=null}}
+  if(t===last)return;
+  last=t;
+  const j=JSON.parse(t);
+  real=(j.votes||[]).map(clean).filter(valid);
+  mine=j.mine?{mood:j.mine}:null;
+  renderAll();
+ }catch(e){
+  if(!loaded&&!retryTimer){
+   $('wakeText').textContent='Sunucu uyanıyor, bağlantı yeniden deneniyor...';
+   retryTimer=setTimeout(()=>{retryTimer=null;if(!loaded)load()},4000);
+  }
+ }
+}
 async function vote(m){
  try{const r=await fetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,mood:m})});
   if(r.status===409)say('Bugün zaten oy verdin.');else if(!r.ok){say('Oy kaydedilemedi, tekrar dene.');return}else say('Oyun kaydedildi, teşekkürler. Yarın tekrar bekleriz.')}
@@ -163,8 +209,9 @@ function say(t){$('msg').textContent=t}
 
 /* ---- rapor ---- */
 function renderReport(){
+ const today=getToday();
  const tv=allVotes().filter(v=>v.date===today),m=mean(tv.map(v=>v.mood));
-  $('today').textContent='Hava Nasıl? · '+new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+ $('today').textContent='Hava Nasıl? · '+new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
  const idx=tv.length?Math.min(5,Math.max(1,Math.round(m))):2,M=MOODS[idx-1];
  $('emoji').textContent=tv.length?M.e:'🌤️';
  $('title').textContent=tv.length?'Kampüs bugün: '+TT[idx-1]:'Gökyüzü henüz boş';
@@ -191,7 +238,15 @@ function renderChart(){
  if(chart)chart.destroy();
  const grid={color:'rgba(255,255,255,.12)'};
  if(mode==='W'){
-  const ds=MOODS.map(x=>({label:x.e+' '+x.n,backgroundColor:x.c,data:days.map(d=>{const t=all.filter(v=>v.date===d);return t.length?Math.round(t.filter(v=>v.mood===x.k).length/t.length*100):0})}));
+  const pcts=days.map(d=>{
+   const t=all.filter(v=>v.date===d);
+   if(!t.length)return [0,0,0,0,0];
+   const arr=MOODS.map(x=>Math.round(t.filter(v=>v.mood===x.k).length/t.length*100));
+   const diff=100-arr.reduce((s,x)=>s+x,0);
+   if(diff!==0){let bi=0;for(let i=1;i<arr.length;i++)if(arr[i]>arr[bi])bi=i;arr[bi]=Math.max(0,arr[bi]+diff)}
+   return arr;
+  });
+  const ds=MOODS.map((x,mi)=>({label:x.e+' '+x.n,backgroundColor:x.c,data:days.map((_,di)=>pcts[di][mi])}));
   chart=new Chart($('chart'),{type:'bar',data:{labels:lab,datasets:ds},options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,max:100,grid,title:{display:true,text:'% oy'}}},plugins:{legend:{labels:{boxWidth:12}}}}});
  }else{
   const data=days.map(d=>{const t=all.filter(v=>v.date===d);return t.length?+mean(t.map(v=>v.mood)).toFixed(2):null});
@@ -205,7 +260,7 @@ function renderAna(){
  const all=allVotes(),inR=all.filter(v=>v.date>=a&&v.date<=b),out=all.filter(v=>v.date<a||v.date>b);
  if(!inR.length){$('ana').textContent='Bu aralıkta oy yok.';return}
  const m1=mean(inR.map(v=>v.mood)),m2=out.length?mean(out.map(v=>v.mood)):null,M=MOODS[Math.round(m1)-1];
- let t='Seçilen dönemde kampüs iklimi '+M.e+' '+M.n.toLowerCase()+' (endeks '+m1.toFixed(1)+'). ';
+ let t='Seçilen dönemde kampüs iklimi '+M.e+' '+M.n.toLocaleLowerCase('tr')+' (endeks '+m1.toFixed(1)+'). ';
  if(m2!==null){const diff=(m1-m2)/m2*100;t+='Diğer günlere göre stres '+(Math.abs(diff)<3?'neredeyse aynı.':'%'+Math.abs(Math.round(diff))+(diff>0?' daha yüksek.':' daha düşük.'))}
  $('ana').textContent=t;
 }
